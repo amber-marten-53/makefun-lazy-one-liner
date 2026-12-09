@@ -1,42 +1,54 @@
 #!/usr/bin/env python3
-"""Write the entry for make.fun's "Funniest Lazy One-Liner" bounty.
+"""Publish the lazy one-liner for make.fun's "Funniest Lazy One-Liner".
 
-The gate accepts one UTF-8 text of 1 to 200 characters that is not only white
-space, written to /output/entry.txt. The task asks for a single line, so this
-program also refuses a second line.
+The gate takes UTF-8 text of 1..200 characters that is not only white space,
+written to /output/entry.txt, and the task asks for a single line. Both rules
+live in `checked_line`; everything else is file plumbing.
 """
+
+from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
-ONE_LINER = "My meal prep consists of moving the cereal to a lower shelf."
+JOKE = "My meal prep consists of moving the cereal to a lower shelf."
+LIMIT = 200
+DEFAULT_DIR = "/output"
 
-MAX_CHARS = 200
+
+class EmptyEntry(ValueError):
+    """The joke collapsed to nothing, so there is no entry to write."""
 
 
-def entry_line(joke: str) -> str:
-    """Hold the line to the gate: one line, 1..200 characters, no newline inside."""
-    line = " ".join(joke.split())
-    if not line:
-        raise ValueError("the entry is empty")
-    if len(line) > MAX_CHARS:
-        raise ValueError(f"the entry is {len(line)} characters, over {MAX_CHARS}")
-    return line
+def checked_line(text: str) -> str:
+    """Flatten to one spaced line and enforce the gate's limits."""
+    flat = " ".join(text.split())
+    if not flat:
+        raise EmptyEntry("entry is blank")
+    if len(flat) > LIMIT:
+        raise ValueError(f"entry is {len(flat)} chars; the gate allows {LIMIT}")
+    return flat
+
+
+def write_entry(line: str, directory: str) -> Path:
+    """Create the output directory if needed and drop the line in it."""
+    target = Path(directory).expanduser()
+    target.mkdir(parents=True, exist_ok=True)
+    path = target / "entry.txt"
+    path.write_text(line, encoding="utf-8")
+    return path
 
 
 def main() -> int:
     try:
-        line = entry_line(ONE_LINER)
-    except ValueError as problem:
-        print(f"invalid entry: {problem}", file=sys.stderr)
+        line = checked_line(JOKE)
+    except ValueError as exc:
+        print(f"refusing to write: {exc}", file=sys.stderr)
         return 1
 
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(line)
-
+    directory = os.environ.get("MAKEFUN_OUTPUT_DIR", DEFAULT_DIR)
+    path = write_entry(line, directory)
     print(f"wrote {len(line)} characters to {path}")
     return 0
 
