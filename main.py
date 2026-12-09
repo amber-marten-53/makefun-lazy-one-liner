@@ -14,6 +14,7 @@ from pathlib import Path
 
 JOKE = "My meal prep consists of moving the cereal to a lower shelf."
 LIMIT = 200
+# The gate reads /output by default; local checks point MAKEFUN_OUTPUT_DIR elsewhere.
 DEFAULT_DIR = "/output"
 
 
